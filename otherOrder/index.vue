@@ -136,11 +136,13 @@ function changePageSize(size: number) {
 const editing = ref<OtherOrder | null>(null)
 const showEdit = ref(false)
 const editStatus = ref<OtherOrderStatus | null>(null)
+const editQualifiedDate = ref<string | null>(null)
 const saving = ref(false)
 
 function openEdit(row: OtherOrder) {
   editing.value = row
   editStatus.value = row.order_status
+  editQualifiedDate.value = row.qualified_date ?? null
   showEdit.value = true
 }
 
@@ -149,10 +151,11 @@ async function saveStatus() {
     return
   saving.value = true
   try {
-    const { error } = await updateOtherOrderStatus(editing.value.id, editStatus.value)
+    const qualifiedDate = editQualifiedDate.value === (editing.value.qualified_date ?? null) ? undefined : editQualifiedDate.value
+    const { error } = await updateOtherOrderStatus(editing.value.id, editStatus.value, qualifiedDate)
     if (error)
       return
-    message.success('状态已更新')
+    message.success('已保存')
     showEdit.value = false
     await loadList()
   }
@@ -171,10 +174,11 @@ const columns: DataTableColumns<OtherOrder> = [
   { title: '申请卡种', key: 'card_type', width: 240, ellipsis: { tooltip: true } },
   { title: '申请时间', key: 'applied_time', width: 180 },
   { title: '当前状态', key: 'order_status_text', width: 100 },
+  { title: '达标时间', key: 'qualified_date', width: 140, render: row => row.qualified_date ?? '—' },
   { title: '更新时间', key: 'modify_time', width: 180 },
   {
     title: '操作', key: 'actions', width: 110, fixed: 'right',
-    render: row => h(NButton, { size: 'small', disabled: !statuses.value.length || statusError.value, onClick: () => openEdit(row) }, { default: () => '编辑状态' }),
+    render: row => h(NButton, { size: 'small', disabled: !statuses.value.length || statusError.value, onClick: () => openEdit(row) }, { default: () => '编辑' }),
   },
 ]
 const rowKey = (row: OtherOrder) => row.id
@@ -236,11 +240,11 @@ onMounted(() => {
       </n-alert>
       <n-data-table
         remote :columns="columns" :data="rows" :row-key="rowKey" :loading="loading"
-        :pagination="pagination" :scroll-x="1230"
+        :pagination="pagination" :scroll-x="1370"
         @update:page="changePage" @update:page-size="changePageSize"
       />
     </n-card>
-    <n-modal v-model:show="showEdit" preset="card" title="编辑订单状态" class="w-520px max-w-95vw" :mask-closable="false" :closable="!saving" :close-on-esc="!saving">
+    <n-modal v-model:show="showEdit" preset="card" title="编辑订单状态和达标时间" class="w-520px max-w-95vw" :mask-closable="false" :closable="!saving" :close-on-esc="!saving">
       <template v-if="editing">
         <n-descriptions :column="1" bordered class="mb-15px">
           <n-descriptions-item label="姓名">
@@ -258,6 +262,9 @@ onMounted(() => {
         </n-descriptions>
         <n-form-item label="当前状态" required>
           <n-select v-model:value="editStatus" :options="statuses" :disabled="saving" />
+        </n-form-item>
+        <n-form-item label="达标时间">
+          <n-date-picker v-model:formatted-value="editQualifiedDate" type="date" value-format="yyyy-MM-dd" clearable :disabled="saving" class="w-full" />
         </n-form-item>
         <n-space justify="end">
           <n-button :disabled="saving" @click="showEdit = false">

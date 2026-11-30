@@ -22,6 +22,7 @@ export interface OtherOrder {
   applied_time: string
   order_status: OtherOrderStatus
   order_status_text: string
+  qualified_date: string | null
   create_time: string
   modify_time: string
 }
@@ -40,8 +41,8 @@ export function exportOtherOrders(params: OtherOrderFilters) {
   return giftMallRequest.post<CatalogExport>('/admin/other_order/export.json', params, jsonConfig)
 }
 
-export function updateOtherOrderStatus(id: number, order_status: OtherOrderStatus) {
-  return giftMallRequest.post('/admin/other_order/update_status.json', { id, order_status }, jsonConfig)
+export function updateOtherOrderStatus(id: number, order_status: OtherOrderStatus, qualified_date?: string | null) {
+  return giftMallRequest.post('/admin/other_order/update_status.json', { id, order_status, qualified_date }, jsonConfig)
 }
 
 export async function importOtherOrders(file: File) {
