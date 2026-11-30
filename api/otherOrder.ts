@@ -23,6 +23,7 @@ export interface OtherOrder {
   order_status: OtherOrderStatus
   order_status_text: string
   qualified_date: string | null
+  settlement_price: number
   create_time: string
   modify_time: string
 }

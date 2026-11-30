@@ -28,6 +28,7 @@ export interface KeqiOrder extends Record<OrderDateField, string | null> {
   applicant_mobile: string | null
   applicant_id_card_last4: string | null
   is_qualified: '0' | '1'
+  settlement_price: number | null
   modify_time: string
 }
 

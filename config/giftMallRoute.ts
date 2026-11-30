@@ -63,6 +63,15 @@ export const giftMallRoute: AuthRoute.Route = {
       },
     },
     {
+      name: 'giftMall_orderSettlement',
+      path: '/giftMall/orderSettlement',
+      component: 'self',
+      meta: {
+        title: '订单结算',
+        icon: 'mdi:calculator-variant-outline',
+      },
+    },
+    {
       name: 'giftMall_category',
       path: '/giftMall/category',
       component: 'self',
