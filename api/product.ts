@@ -29,7 +29,6 @@ export interface ProductForm {
   images: string[]
   title: string
   introduction: string
-  exchange_rules: string
   category_ids: number[]
   brand_id: number | null
   status: '0' | '1'

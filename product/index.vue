@@ -2,7 +2,6 @@
 import { computed, h, onMounted, reactive, ref } from 'vue'
 import { NA, NButton, NImage, NSpace, NTag, useDialog, useMessage } from 'naive-ui'
 import type { DataTableColumns, FormInst, FormRules } from 'naive-ui'
-import { fetchPublicAppletConfig } from '../api/appletConfig'
 import { createProduct, deleteProduct, fetchProductDetail, fetchProductList, fetchProductBrands, fetchProductCategories, fetchProductEnums, updateProduct } from '../api/product'
 import type { Product, ProductDetail, ProductForm, ProductListItem, ProductOption, ProductEnumOption, ProductQuery, ProductUpdate } from '../api/product'
 import CatalogTransfer from '../components/CatalogTransfer.vue'
@@ -23,13 +22,12 @@ const enumOptions = reactive<{ status: ProductEnumOption[] }>({ status: [] })
 const optionsLoading = ref(false)
 const optionsError = ref(false)
 let activeQuery: Omit<ProductQuery, 'page' | 'step'> = {}
-async function loadOptions(forCreate = false) {
+async function loadOptions() {
   optionsLoading.value = true
   optionsError.value = false
   try {
-    const [brands, categories, enums, config] = await Promise.all([
+    const [brands, categories, enums] = await Promise.all([
       fetchProductBrands(), fetchProductCategories(), fetchProductEnums(),
-      forCreate ? fetchPublicAppletConfig() : undefined,
     ])
     if (brands.error || categories.error || enums.error || !brands.data || !categories.data || !enums.data) {
       optionsError.value = true
@@ -38,7 +36,7 @@ async function loadOptions(forCreate = false) {
     brandOptions.value = brands.data.list
     categoryOptions.value = categories.data.list.flatMap(parent => parent.children.map(child => ({ value: child.value, label: `${parent.label} / ${child.label}` })))
     Object.assign(enumOptions, enums.data)
-    return { defaultExchangeRules: config?.data?.default_exchange_rules ?? '' }
+    return true
   }
   finally {
     optionsLoading.value = false
@@ -111,8 +109,8 @@ const detailLoadingId = ref<number | null>(null)
 const deletingId = ref<number | null>(null)
 const formRef = ref<FormInst | null>(null)
 const detail = ref<ProductDetail | null>(null)
-function emptyForm(exchangeRules = ''): ProductForm {
-  return { images: [], title: '', introduction: '', exchange_rules: exchangeRules, category_ids: [], brand_id: null, status: '1', remark: '' }
+function emptyForm(): ProductForm {
+  return { images: [], title: '', introduction: '', category_ids: [], brand_id: null, status: '1', remark: '' }
 }
 const form = reactive<ProductForm>(emptyForm())
 const busy = computed(() => saving.value || uploading.value || calculating.value)
@@ -132,7 +130,6 @@ function unavailableCategory(value: number | string) {
 const rules: FormRules = {
   title: { required: true, whitespace: true, max: 100, message: '请输入商品标题，最多100字', trigger: ['input', 'blur'] },
   introduction: { required: true, whitespace: true, max: 500, message: '请输入商品介绍，最多500字', trigger: ['input', 'blur'] },
-  exchange_rules: { required: true, whitespace: true, max: 10000, message: '请输入兑换规则，最多10000字', trigger: ['input', 'blur'] },
   remark: { max: 128, message: '备注最多128字', trigger: ['input', 'blur'] },
   category_ids: {
     validator: (_rule, ids: number[]) => ids.length > 0 && new Set(ids).size === ids.length && ids.every(id => categoryOptions.value.some(option => option.value === id)),
@@ -146,13 +143,12 @@ const rules: FormRules = {
 async function openCreate() {
   if (optionsLoading.value || detailLoadingId.value !== null)
     return
-  const options = await loadOptions(true)
-  if (!options)
+  if (!await loadOptions())
     return
   tab.value = 'product'
   mode.value = 'create'
   detail.value = null
-  Object.assign(form, emptyForm(options.defaultExchangeRules))
+  Object.assign(form, emptyForm())
   formRef.value?.restoreValidation()
   showModal.value = true
 }
@@ -172,7 +168,7 @@ async function openProduct(row: Product, targetMode: 'edit' | 'detail') {
     detail.value = data
     Object.assign(form, {
       images: [...data.images], title: data.title, introduction: data.introduction,
-      exchange_rules: data.exchange_rules, category_ids: data.categories.map(category => category.id),
+      category_ids: data.categories.map(category => category.id),
       brand_id: data.brand_id, status: data.status, remark: data.remark,
     })
     formRef.value?.restoreValidation()
@@ -367,9 +363,6 @@ onMounted(() => { loadOptions(); loadList() })
             </n-form-item>
             <n-form-item label="品牌" path="brand_id" required>
               <n-select v-model:value="form.brand_id" :options="editBrands" filterable placeholder="请选择启用品牌" />
-            </n-form-item>
-            <n-form-item label="兑换规则" path="exchange_rules">
-              <n-input v-model:value="form.exchange_rules" type="textarea" :maxlength="10000" show-count placeholder="纯文本规则，支持换行" />
             </n-form-item>
             <n-form-item label="状态" path="status">
               <n-select v-model:value="form.status" :options="enumOptions.status" />
