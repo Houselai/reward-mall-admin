@@ -5,6 +5,7 @@ import type { DataTableColumns } from 'naive-ui'
 import { exportKeqiOrders, fetchKeqiOrders, fetchKeqiOrderStatuses } from '../api/keqiOrder'
 import type { KeqiOrder, KeqiOrderFilters, OrderDateField } from '../api/keqiOrder'
 import type { CatalogExport } from '../api/catalogTransfer'
+import SettlementCardSelect from '../orderSettlement/SettlementCardSelect.vue'
 import { centsToYuan } from '../product/sku'
 
 const message = useMessage()
@@ -29,6 +30,7 @@ const textFields = [
 
 function initialForm() {
   return {
+    card_id: null as number | null,
     order_sn: '', product_name: '', applicant_name: '', mobile_last4: '', applicant_id_card_last4: '',
     product_id: null as number | null, order_status: null as string | null,
     is_qualified: null as KeqiOrderFilters['is_qualified'] | null,
@@ -106,6 +108,8 @@ function search() {
     return message.warning('结束日期不能早于开始日期')
   if (form.product_id !== null)
     query.product_id = form.product_id
+  if (form.card_id !== null)
+    query.card_id = form.card_id
   if (form.order_status)
     query.order_status = form.order_status
   if (form.is_qualified !== null)
@@ -159,16 +163,7 @@ const columns: DataTableColumns<KeqiOrder> = [
   { title: '订单号', key: 'order_sn', width: 200, ellipsis: { tooltip: true } },
   { title: '订单状态', key: 'order_status_text', width: 100 },
   { title: '是否达标', key: 'is_qualified', width: 100, render: row => row.is_qualified === '1' ? '已达标' : '未达标' },
-  {
-    title: '结算价格（元）',
-    key: 'settlement_price',
-    width: 140,
-    render: (row) => {
-      if (row.settlement_price === null)
-        return '缺少达标时间'
-      return row.settlement_price === undefined ? '—' : centsToYuan(row.settlement_price)
-    },
-  },
+  { title: '结算价格（元）', key: 'settlement_price', width: 140, render: row => centsToYuan(row.settlement_price) },
   { title: '申请人姓名', key: 'applicant_name', width: 120 },
   { title: '申请人手机号', key: 'applicant_mobile', width: 140 },
   { title: '身份证后四位', key: 'applicant_id_card_last4', width: 120 },
@@ -197,6 +192,9 @@ onMounted(() => {
           </n-form-item-gi>
           <n-form-item-gi label="产品 ID">
             <n-input-number v-model:value="form.product_id" clearable :min="1" :precision="0" class="w-full" />
+          </n-form-item-gi>
+          <n-form-item-gi label="结算卡种">
+            <SettlementCardSelect v-model:value="form.card_id" order-type="keqi" />
           </n-form-item-gi>
           <n-form-item-gi label="订单状态">
             <n-select v-model:value="form.order_status" clearable :options="statuses" placeholder="全部状态" />

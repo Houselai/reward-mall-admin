@@ -3,13 +3,22 @@ import type { CatalogExport } from './catalogTransfer'
 
 export type SettlementOrderType = 'keqi' | 'other'
 
+export const settlementSources: { label: string; value: SettlementOrderType }[] = [
+  { label: '科启订单', value: 'keqi' }, { label: '其他订单', value: 'other' },
+]
+
+export interface SettlementCard {
+  id: number
+  order_type: SettlementOrderType
+  card_name: string
+}
+
 export interface SettlementRule {
   start_date: string | null
   settlement_price: number
 }
 
-interface SettlementConfig {
-  order_type: SettlementOrderType
+export interface SettlementConfig extends SettlementCard {
   version: number
   rules: (SettlementRule & { end_date: string | null })[]
 }
@@ -17,24 +26,30 @@ interface SettlementConfig {
 export interface SettlementFilters {
   date_from: string
   date_to: string
-  order_type?: SettlementOrderType
+  card_id?: number
 }
 
 interface SettlementTotals {
+  order_count: number
+  total_amount: number
+}
+
+interface SettlementSourceTotals extends SettlementTotals {
   keqi_count: number
   keqi_amount: number
   other_count: number
   other_amount: number
-  total_amount: number
 }
 
-export interface SettlementDay extends SettlementTotals {
-  date: string
+interface SettlementCardDay extends SettlementTotals {
+  settlement_price: number
 }
+
+export type SettlementDay = { date: string } & (SettlementSourceTotals | SettlementCardDay)
 
 export interface SettlementReport {
   list: SettlementDay[]
-  summary: SettlementTotals
+  summary: SettlementSourceTotals | SettlementTotals
   total: number
   page: number
   step: number
@@ -42,12 +57,18 @@ export interface SettlementReport {
 
 const jsonConfig = { headers: { 'Content-Type': 'application/json' } }
 
-export function fetchSettlementPrices(order_type: SettlementOrderType) {
-  return giftMallRequest.post<SettlementConfig>('/admin/order_settlement/price_config.json', { order_type }, jsonConfig)
+export function fetchSettlementCards(order_type?: SettlementOrderType) {
+  return giftMallRequest.post<SettlementCard[]>('/admin/order_settlement/card_options.json', { order_type }, jsonConfig)
 }
 
-export function saveSettlementPrices(order_type: SettlementOrderType, version: number, rules: SettlementRule[]) {
-  return giftMallRequest.post<SettlementConfig>('/admin/order_settlement/save_price_config.json', { order_type, version, rules }, jsonConfig)
+export function fetchSettlementPrices(card_id: number) {
+  return giftMallRequest.post<SettlementConfig>('/admin/order_settlement/price_config.json', { card_id }, jsonConfig)
+}
+
+export function saveSettlementPrices(params: {
+  card_id?: number; version?: number; order_type: SettlementOrderType; card_name: string; rules: SettlementRule[]
+}) {
+  return giftMallRequest.post<SettlementConfig>('/admin/order_settlement/save_price_config.json', params, jsonConfig)
 }
 
 export function fetchSettlementReport(params: SettlementFilters & { page: number; step: number }) {

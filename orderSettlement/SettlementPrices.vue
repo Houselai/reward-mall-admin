@@ -2,13 +2,17 @@
 import { onMounted, ref } from 'vue'
 import { useMessage } from 'naive-ui'
 import { format, parseISO, subDays } from 'date-fns'
-import { fetchSettlementPrices, saveSettlementPrices } from '../api/orderSettlement'
-import type { SettlementOrderType } from '../api/orderSettlement'
+import { fetchSettlementPrices, saveSettlementPrices, settlementSources } from '../api/orderSettlement'
+import type { SettlementConfig, SettlementOrderType } from '../api/orderSettlement'
 import { centsToYuan, yuanToCents } from '../product/sku'
+import SettlementCardSelect from './SettlementCardSelect.vue'
 
-const props = defineProps<{ orderType: SettlementOrderType }>()
+const props = defineProps<{ initialCardId: number | null; optionsVersion: number }>()
 const emit = defineEmits<{ (event: 'close'): void; (event: 'saved'): void }>()
 const message = useMessage()
+const cardId = ref(props.initialCardId)
+const orderType = ref<SettlementOrderType | null>(null)
+const cardName = ref('')
 const version = ref<number | null>(null)
 const rows = ref<{ key: number; start: string | null; price: string }[]>([])
 const loading = ref(false)
@@ -16,17 +20,32 @@ const saving = ref(false)
 const failure = ref('')
 let nextKey = 0
 
-async function load() {
-  loading.value = true
+function fillForm(config: SettlementConfig) {
+  cardId.value = config.id
+  orderType.value = config.order_type
+  cardName.value = config.card_name
+  version.value = config.version
+  rows.value = config.rules.map(rule => ({
+    key: ++nextKey, start: rule.start_date, price: centsToYuan(rule.settlement_price),
+  }))
+}
+
+async function selectCard(id: number | null) {
+  cardId.value = id
+  version.value = null
   failure.value = ''
+  if (id === null) {
+    orderType.value = null
+    cardName.value = ''
+    rows.value = [{ key: ++nextKey, start: null, price: '' }]
+    return
+  }
+  loading.value = true
   try {
-    const { data, error } = await fetchSettlementPrices(props.orderType)
+    const { data, error } = await fetchSettlementPrices(id)
     if (error || !data)
       throw new Error(error?.msg || '价格配置加载失败')
-    version.value = data.version
-    rows.value = data.rules.map(rule => ({
-      key: ++nextKey, start: rule.start_date, price: centsToYuan(rule.settlement_price),
-    }))
+    fillForm(data)
   }
   catch (error) {
     failure.value = error instanceof Error ? error.message : '价格配置加载失败'
@@ -48,21 +67,28 @@ function addAfter(index: number) {
 }
 
 async function save() {
-  if (version.value === null || loading.value || saving.value)
+  if ((cardId.value !== null && version.value === null) || loading.value || saving.value)
     return
   try {
+    if (!orderType.value || !cardName.value.trim())
+      throw new Error('请填写订单来源和卡种名称')
     const rules = rows.value.map((row, index) => {
       if (index > 0 && (!row.start || row.start <= (rows.value[index - 1].start ?? '')))
         throw new Error(`第 ${index + 1} 段须填写生效日期，且晚于上一段`)
       return { start_date: row.start, settlement_price: yuanToCents(row.price.trim(), `第 ${index + 1} 段结算价`) }
     })
     saving.value = true
-    const { error } = await saveSettlementPrices(props.orderType, version.value, rules)
-    if (error) {
-      failure.value = error.msg || '价格配置保存失败'
+    const { data, error } = await saveSettlementPrices({
+      ...(cardId.value !== null && version.value !== null ? { card_id: cardId.value, version: version.value } : {}),
+      order_type: orderType.value, card_name: cardName.value.trim(), rules,
+    })
+    if (error || !data) {
+      failure.value = error?.msg || '价格配置保存失败'
       return
     }
-    message.success('结算价格已保存')
+    fillForm(data)
+    failure.value = ''
+    message.success('卡种配置已保存')
     emit('saved')
   }
   catch (error) {
@@ -76,26 +102,45 @@ async function save() {
   }
 }
 
-onMounted(load)
+onMounted(() => selectCard(props.initialCardId))
 </script>
 
 <template>
   <n-modal
-    :show="true" preset="card" :title="`${orderType === 'keqi' ? '科启订单' : '其他订单'}结算价格`"
+    :show="true" preset="card" title="设置结算价格"
     class="w-760px max-w-95vw" :mask-closable="false" :closable="!saving" :close-on-esc="!saving"
     @update:show="emit('close')"
   >
+    <div class="flex items-start gap-12px mb-16px">
+      <SettlementCardSelect
+        :key="optionsVersion" :value="cardId" :disabled="loading || saving" editing
+        @update:value="selectCard"
+      />
+      <n-button :disabled="loading || saving" @click="selectCard(null)">
+        新增卡种
+      </n-button>
+    </div>
     <n-alert v-if="failure" type="error" class="mb-12px">
       {{ failure }}
-      <n-button size="small" :disabled="loading || saving" @click="load">
+      <n-button v-if="cardId !== null" size="small" :disabled="loading || saving" @click="selectCard(cardId)">
         {{ version === null ? '重试' : '放弃修改并重新读取' }}
       </n-button>
     </n-alert>
     <n-spin :show="loading">
-      <template v-if="version !== null">
+      <template v-if="cardId === null || version !== null">
+        <n-form label-placement="top" :disabled="loading || saving">
+          <n-form-item label="订单来源" required>
+            <n-select v-model:value="orderType" :options="settlementSources" :disabled="cardId !== null || saving" placeholder="请选择来源" />
+          </n-form-item>
+          <n-form-item label="卡种名称" required>
+            <n-input v-model:value="cardName" :maxlength="128" placeholder="请输入结算使用的卡种名称" />
+            <template #feedback>
+              卡种名称用于匹配科启的产品名称或其他订单的申请卡种。改名后，历史订单会重新匹配。
+            </template>
+          </n-form-item>
+        </n-form>
         <p class="mb-12px">
-          {{ orderType === 'keqi' ? '科启订单按已达标订单的达标时间结算。' : '其他订单按达标日期结算，缺少达标日期的订单金额为零，也不计入日报。' }}
-          修改历史价格后，订单明细、日报及后续导出都会重新计算。
+          价格按达标日期生效，修改历史价格会重新计算对应日期的结算金额。
         </p>
         <div class="overflow-x-auto">
           <n-table size="small" :single-line="false" class="min-w-600px">
@@ -128,10 +173,10 @@ onMounted(load)
     </n-spin>
     <n-space justify="end" class="mt-16px">
       <n-button :disabled="saving" @click="emit('close')">
-        取消
+        关闭
       </n-button>
-      <n-button type="primary" :loading="saving" :disabled="version === null || loading || saving" @click="save">
-        保存价格
+      <n-button type="primary" :loading="saving" :disabled="(cardId !== null && version === null) || loading || saving" @click="save">
+        {{ cardId === null ? '保存新卡种' : '保存修改' }}
       </n-button>
     </n-space>
   </n-modal>

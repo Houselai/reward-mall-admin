@@ -5,6 +5,7 @@ import type { DataTableColumns } from 'naive-ui'
 import { exportOtherOrders, fetchOtherOrders, fetchOtherOrderStatuses, updateOtherOrderStatus } from '../api/otherOrder'
 import type { OtherOrder, OtherOrderFilters, OtherOrderStatus } from '../api/otherOrder'
 import type { CatalogExport } from '../api/catalogTransfer'
+import SettlementCardSelect from '../orderSettlement/SettlementCardSelect.vue'
 import { centsToYuan } from '../product/sku'
 import OtherOrderImport from './OtherOrderImport.vue'
 
@@ -17,6 +18,7 @@ const textFields = [
 
 function initialForm() {
   return {
+    card_id: null as number | null,
     applicant_name: '', mobile_last4: '', card_type: '',
     order_status: null as OtherOrderStatus | null,
     date_from: null as string | null, date_to: null as string | null,
@@ -89,6 +91,8 @@ function search() {
     return message.warning('请输入手机号后四位数字')
   if (form.date_from && form.date_to && form.date_from > form.date_to)
     return message.warning('结束日期不能早于开始日期')
+  if (form.card_id !== null)
+    query.card_id = form.card_id
   if (form.order_status)
     query.order_status = form.order_status
   if (form.date_from)
@@ -176,7 +180,7 @@ const columns: DataTableColumns<OtherOrder> = [
   { title: '申请时间', key: 'applied_time', width: 180 },
   { title: '当前状态', key: 'order_status_text', width: 100 },
   { title: '达标时间', key: 'qualified_date', width: 140, render: row => row.qualified_date ?? '—' },
-  { title: '结算价格（元）', key: 'settlement_price', width: 140, render: row => row.settlement_price == null ? '—' : centsToYuan(row.settlement_price) },
+  { title: '结算价格（元）', key: 'settlement_price', width: 140, render: row => centsToYuan(row.settlement_price) },
   { title: '更新时间', key: 'modify_time', width: 180 },
   {
     title: '操作', key: 'actions', width: 110, fixed: 'right',
@@ -198,6 +202,9 @@ onMounted(() => {
         <n-grid cols="1 s:2 m:3 l:4" responsive="screen" :x-gap="16" :y-gap="12">
           <n-form-item-gi v-for="field in textFields" :key="field.key" :label="field.label">
             <n-input v-model:value="form[field.key]" clearable :maxlength="field.max" :placeholder="`请输入${field.label}`" />
+          </n-form-item-gi>
+          <n-form-item-gi label="结算卡种">
+            <SettlementCardSelect v-model:value="form.card_id" order-type="other" />
           </n-form-item-gi>
           <n-form-item-gi label="订单状态">
             <n-select v-model:value="form.order_status" clearable :options="statuses" placeholder="全部状态" />

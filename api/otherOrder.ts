@@ -5,6 +5,7 @@ import type { CatalogExport, CatalogImport, CatalogImportError } from './catalog
 export type OtherOrderStatus = '1' | '2' | '3' | '4' | '5'
 
 export interface OtherOrderFilters {
+  card_id?: number
   applicant_name?: string
   mobile_last4?: string
   card_type?: string

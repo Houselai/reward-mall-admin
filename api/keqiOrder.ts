@@ -4,6 +4,7 @@ import type { CatalogExport } from './catalogTransfer'
 export type OrderDateField = 'applied_date' | 'heka_time' | 'jihuo_time' | 'shoushua_time' | 'settlement_time' | 'qualified_time'
 
 export interface KeqiOrderFilters {
+  card_id?: number
   order_sn?: string
   product_id?: number
   product_name?: string
@@ -28,7 +29,7 @@ export interface KeqiOrder extends Record<OrderDateField, string | null> {
   applicant_mobile: string | null
   applicant_id_card_last4: string | null
   is_qualified: '0' | '1'
-  settlement_price: number | null
+  settlement_price: number
   modify_time: string
 }
 
