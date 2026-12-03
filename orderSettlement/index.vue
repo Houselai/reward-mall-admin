@@ -38,7 +38,7 @@ const pagination = reactive({
 let requestId = 0
 
 const columns = computed<DataTableColumns<SettlementDay>>(() => [
-  { title: '达标日期', key: 'date' },
+  { title: '申请日期', key: 'date' },
   ...(cardId.value === null ? sourceColumns : priceColumns),
   { title: cardId.value === null ? '达标总单数' : '达标单数', key: 'order_count', align: 'right' },
   { title: '结算总价（元）', key: 'total_amount', align: 'right', render: row => centsToYuan(row.total_amount) },
@@ -50,7 +50,7 @@ const sourceColumns: DataTableColumns<SettlementDay> = [
   { title: '其他金额（元）', key: 'other_amount', align: 'right', render: row => 'other_amount' in row ? centsToYuan(row.other_amount) : '—' },
 ]
 const priceColumns: DataTableColumns<SettlementDay> = [
-  { title: '当日单价（元）', key: 'settlement_price', align: 'right', render: row => 'settlement_price' in row ? centsToYuan(row.settlement_price) : '—' },
+  { title: '当日规则价（元）', key: 'settlement_price', align: 'right', render: row => 'settlement_price' in row ? centsToYuan(row.settlement_price) : '—' },
 ]
 function summaryRow() {
   if (!report.value)
@@ -162,7 +162,7 @@ onMounted(load)
     <n-card class="shadow-sm rounded-5px">
       <n-form label-placement="top" :show-feedback="false" @submit.prevent="search">
         <n-grid cols="1 s:2 l:3" responsive="screen" :x-gap="16" :y-gap="12">
-          <n-form-item-gi label="达标日期">
+          <n-form-item-gi label="申请日期">
             <n-date-picker v-model:formatted-value="range" type="daterange" value-format="yyyy-MM-dd" class="w-full" />
           </n-form-item-gi>
           <n-form-item-gi label="卡种名称">

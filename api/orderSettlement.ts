@@ -7,6 +7,13 @@ export const settlementSources: { label: string; value: SettlementOrderType }[] 
   { label: '科启订单', value: 'keqi' }, { label: '其他订单', value: 'other' },
 ]
 
+export interface OrderSettlementPrice {
+  id: number
+  settlement_price: number
+  custom_settlement_price: number | null
+  can_edit_settlement_price: boolean
+}
+
 export interface SettlementCard {
   id: number
   order_type: SettlementOrderType
@@ -69,6 +76,10 @@ export function saveSettlementPrices(params: {
   card_id?: number; version?: number; order_type: SettlementOrderType; card_name: string; rules: SettlementRule[]
 }) {
   return giftMallRequest.post<SettlementConfig>('/admin/order_settlement/save_price_config.json', params, jsonConfig)
+}
+
+export function saveOrderSettlementPrice(order_type: SettlementOrderType, order_id: number, custom_settlement_price: number | null) {
+  return giftMallRequest.post('/admin/order_settlement/save_order_price.json', { order_type, order_id, custom_settlement_price }, jsonConfig)
 }
 
 export function fetchSettlementReport(params: SettlementFilters & { page: number; step: number }) {

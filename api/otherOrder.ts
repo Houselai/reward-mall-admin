@@ -1,6 +1,7 @@
 import axios from 'axios'
 import { giftMallRequest } from '../config/request'
 import type { CatalogExport, CatalogImport, CatalogImportError } from './catalogTransfer'
+import type { OrderSettlementPrice } from './orderSettlement'
 
 export type OtherOrderStatus = '1' | '2' | '3' | '4' | '5'
 
@@ -14,8 +15,7 @@ export interface OtherOrderFilters {
   date_to?: string
 }
 
-export interface OtherOrder {
-  id: number
+export interface OtherOrder extends OrderSettlementPrice {
   applicant_name: string
   applicant_mobile: string
   bank_name: string
@@ -24,7 +24,6 @@ export interface OtherOrder {
   order_status: OtherOrderStatus
   order_status_text: string
   qualified_date: string | null
-  settlement_price: number
   create_time: string
   modify_time: string
 }

@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { onMounted, reactive, ref } from 'vue'
+import { h, onMounted, reactive, ref } from 'vue'
 import { useMessage } from 'naive-ui'
 import type { DataTableColumns } from 'naive-ui'
 import { exportKeqiOrders, fetchKeqiOrders, fetchKeqiOrderStatuses } from '../api/keqiOrder'
 import type { KeqiOrder, KeqiOrderFilters, OrderDateField } from '../api/keqiOrder'
 import type { CatalogExport } from '../api/catalogTransfer'
 import SettlementCardSelect from '../orderSettlement/SettlementCardSelect.vue'
-import { centsToYuan } from '../product/sku'
+import OrderSettlementPriceCell from '../orderSettlement/OrderSettlementPriceCell.vue'
 
 const message = useMessage()
 const dateFields = [
@@ -163,7 +163,7 @@ const columns: DataTableColumns<KeqiOrder> = [
   { title: '订单号', key: 'order_sn', width: 200, ellipsis: { tooltip: true } },
   { title: '订单状态', key: 'order_status_text', width: 100 },
   { title: '是否达标', key: 'is_qualified', width: 100, render: row => row.is_qualified === '1' ? '已达标' : '未达标' },
-  { title: '结算价格（元）', key: 'settlement_price', width: 140, render: row => centsToYuan(row.settlement_price) },
+  { title: '结算价格（元）', key: 'settlement_price', width: 220, render: row => h(OrderSettlementPriceCell, { order: row, orderType: 'keqi', onSaved: loadList }) },
   { title: '申请人姓名', key: 'applicant_name', width: 120 },
   { title: '申请人手机号', key: 'applicant_mobile', width: 140 },
   { title: '身份证后四位', key: 'applicant_id_card_last4', width: 120 },
@@ -244,7 +244,7 @@ onMounted(() => {
       </n-alert>
       <n-data-table
         remote :columns="columns" :data="rows" :row-key="rowKey" :loading="loading"
-        :pagination="pagination" :scroll-x="2270"
+        :pagination="pagination" :scroll-x="2350"
         @update:page="changePage" @update:page-size="changePageSize"
       />
     </n-card>

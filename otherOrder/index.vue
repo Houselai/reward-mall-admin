@@ -6,7 +6,7 @@ import { exportOtherOrders, fetchOtherOrders, fetchOtherOrderStatuses, updateOth
 import type { OtherOrder, OtherOrderFilters, OtherOrderStatus } from '../api/otherOrder'
 import type { CatalogExport } from '../api/catalogTransfer'
 import SettlementCardSelect from '../orderSettlement/SettlementCardSelect.vue'
-import { centsToYuan } from '../product/sku'
+import OrderSettlementPriceCell from '../orderSettlement/OrderSettlementPriceCell.vue'
 import OtherOrderImport from './OtherOrderImport.vue'
 
 const message = useMessage()
@@ -180,7 +180,7 @@ const columns: DataTableColumns<OtherOrder> = [
   { title: '申请时间', key: 'applied_time', width: 180 },
   { title: '当前状态', key: 'order_status_text', width: 100 },
   { title: '达标时间', key: 'qualified_date', width: 140, render: row => row.qualified_date ?? '—' },
-  { title: '结算价格（元）', key: 'settlement_price', width: 140, render: row => centsToYuan(row.settlement_price) },
+  { title: '结算价格（元）', key: 'settlement_price', width: 220, render: row => h(OrderSettlementPriceCell, { order: row, orderType: 'other', onSaved: loadList }) },
   { title: '更新时间', key: 'modify_time', width: 180 },
   {
     title: '操作', key: 'actions', width: 110, fixed: 'right',
@@ -249,7 +249,7 @@ onMounted(() => {
       </n-alert>
       <n-data-table
         remote :columns="columns" :data="rows" :row-key="rowKey" :loading="loading"
-        :pagination="pagination" :scroll-x="1510"
+        :pagination="pagination" :scroll-x="1590"
         @update:page="changePage" @update:page-size="changePageSize"
       />
     </n-card>

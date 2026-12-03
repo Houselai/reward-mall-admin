@@ -140,7 +140,7 @@ onMounted(() => selectCard(props.initialCardId))
           </n-form-item>
         </n-form>
         <p class="mb-12px">
-          价格按达标日期生效，修改历史价格会重新计算对应日期的结算金额。
+          自动计价订单按申请日生效的规则价结算。修改历史规则价时，已设自定义价的订单继续使用其自定义价。
         </p>
         <div class="overflow-x-auto">
           <n-table size="small" :single-line="false" class="min-w-600px">
