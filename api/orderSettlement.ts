@@ -3,6 +3,8 @@ import type { CatalogExport } from './catalogTransfer'
 
 export type SettlementOrderType = 'keqi' | 'other'
 
+export type SettlementDateBasis = 'applied' | 'qualified'
+
 export const settlementSources: { label: string; value: SettlementOrderType }[] = [
   { label: '科启订单', value: 'keqi' }, { label: '其他订单', value: 'other' },
 ]
@@ -52,7 +54,7 @@ interface SettlementCardDay extends SettlementTotals {
   settlement_price: number
 }
 
-export type SettlementDay = { date: string } & (SettlementSourceTotals | SettlementCardDay)
+export type SettlementDay = { date: string } & (SettlementSourceTotals | SettlementCardDay | SettlementTotals)
 
 export interface SettlementReport {
   list: SettlementDay[]
@@ -82,10 +84,10 @@ export function saveOrderSettlementPrice(order_type: SettlementOrderType, order_
   return giftMallRequest.post('/admin/order_settlement/save_order_price.json', { order_type, order_id, custom_settlement_price }, jsonConfig)
 }
 
-export function fetchSettlementReport(params: SettlementFilters & { page: number; step: number }) {
+export function fetchSettlementReport(params: SettlementFilters & { date_basis?: SettlementDateBasis; page: number; step: number }) {
   return giftMallRequest.post<SettlementReport>('/admin/order_settlement/list.json', params, jsonConfig)
 }
 
-export function exportSettlementReport(params: SettlementFilters) {
+export function exportSettlementReport(params: SettlementFilters & { date_basis?: SettlementDateBasis }) {
   return giftMallRequest.post<CatalogExport>('/admin/order_settlement/export.json', params, jsonConfig)
 }
