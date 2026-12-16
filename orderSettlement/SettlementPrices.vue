@@ -3,7 +3,7 @@ import { onMounted, ref } from 'vue'
 import { useMessage } from 'naive-ui'
 import { format, parseISO, subDays } from 'date-fns'
 import { fetchSettlementPrices, saveSettlementPrices, settlementSources } from '../api/orderSettlement'
-import type { SettlementConfig, SettlementOrderType } from '../api/orderSettlement'
+import type { SettlementConfig, SettlementDateBasis, SettlementOrderType } from '../api/orderSettlement'
 import { centsToYuan, yuanToCents } from '../product/sku'
 import SettlementCardSelect from './SettlementCardSelect.vue'
 
@@ -13,6 +13,8 @@ const message = useMessage()
 const cardId = ref(props.initialCardId)
 const orderType = ref<SettlementOrderType | null>(null)
 const cardName = ref('')
+const priceDateBasis = ref<SettlementDateBasis>('applied')
+const savedBasis = ref<SettlementDateBasis | null>(null)
 const version = ref<number | null>(null)
 const rows = ref<{ key: number; start: string | null; price: string }[]>([])
 const loading = ref(false)
@@ -24,6 +26,8 @@ function fillForm(config: SettlementConfig) {
   cardId.value = config.id
   orderType.value = config.order_type
   cardName.value = config.card_name
+  priceDateBasis.value = config.price_date_basis
+  savedBasis.value = config.price_date_basis
   version.value = config.version
   rows.value = config.rules.map(rule => ({
     key: ++nextKey, start: rule.start_date, price: centsToYuan(rule.settlement_price),
@@ -37,6 +41,8 @@ async function selectCard(id: number | null) {
   if (id === null) {
     orderType.value = null
     cardName.value = ''
+    priceDateBasis.value = 'applied'
+    savedBasis.value = null
     rows.value = [{ key: ++nextKey, start: null, price: '' }]
     return
   }
@@ -80,7 +86,10 @@ async function save() {
     saving.value = true
     const { data, error } = await saveSettlementPrices({
       ...(cardId.value !== null && version.value !== null ? { card_id: cardId.value, version: version.value } : {}),
-      order_type: orderType.value, card_name: cardName.value.trim(), rules,
+      order_type: orderType.value,
+      card_name: cardName.value.trim(),
+      price_date_basis: priceDateBasis.value,
+      rules,
     })
     if (error || !data) {
       failure.value = error?.msg || '价格配置保存失败'
@@ -138,9 +147,24 @@ onMounted(() => selectCard(props.initialCardId))
               卡种名称用于匹配科启的产品名称或其他订单的申请卡种。改名后，历史订单会重新匹配。
             </template>
           </n-form-item>
+          <n-form-item label="计价时间" required>
+            <n-radio-group v-model:value="priceDateBasis">
+              <n-space>
+                <n-radio value="applied">
+                  按申请时间
+                </n-radio>
+                <n-radio value="qualified">
+                  按达标时间
+                </n-radio>
+              </n-space>
+            </n-radio-group>
+          </n-form-item>
         </n-form>
+        <n-alert v-if="savedBasis && savedBasis !== priceDateBasis" type="warning" class="mb-12px">
+          保存后，该卡种的历史自动计价订单将按新的计价时间重新计算。已设自定义价的订单保持原价。
+        </n-alert>
         <p class="mb-12px">
-          自动计价订单按申请日生效的规则价结算。修改历史规则价时，已设自定义价的订单继续使用其自定义价。
+          自动计价使用{{ priceDateBasis === 'applied' ? '申请日' : '达标日' }}生效的规则价。缺少该日期时，自动计价订单暂不计入日报。
         </p>
         <div class="overflow-x-auto">
           <n-table size="small" :single-line="false" class="min-w-600px">

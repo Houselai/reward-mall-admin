@@ -14,7 +14,7 @@ const saving = ref(false)
 const failure = ref('')
 
 function openEdit() {
-  price.value = centsToYuan(props.order.settlement_price)
+  price.value = props.order.missing_price_date && props.order.custom_settlement_price === null ? '' : centsToYuan(props.order.settlement_price)
   failure.value = ''
   editing.value = true
 }
@@ -45,7 +45,10 @@ async function save(input: string | null) {
 
 <template>
   <n-space align="center" :size="6">
-    <span>{{ centsToYuan(order.settlement_price) }}</span>
+    <n-tag v-if="order.missing_price_date && order.custom_settlement_price === null" type="warning" size="small">
+      缺少计价日期
+    </n-tag>
+    <span v-else>{{ centsToYuan(order.settlement_price) }}</span>
     <n-tag v-if="order.can_edit_settlement_price && order.custom_settlement_price !== null" size="small">
       自定义
     </n-tag>
@@ -61,6 +64,9 @@ async function save(input: string | null) {
       <p class="mb-15px">
         保存后，该订单按输入价格结算。后续卡种调价仅影响自动计价订单。
       </p>
+      <n-alert v-if="order.missing_price_date" type="warning" class="mb-15px">
+        该订单缺少计价日期，自动计价时暂不计入日报。手动设置价格后，仅计入有对应日期的日报。
+      </n-alert>
       <n-space justify="end">
         <n-button v-if="order.custom_settlement_price !== null" :disabled="saving" @click="save(null)">
           恢复自动计价

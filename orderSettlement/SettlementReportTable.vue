@@ -9,7 +9,7 @@ import { centsToYuan } from '../product/sku'
 
 const props = defineProps<{ basis: SettlementDateBasis; filters: SettlementFilters }>()
 const message = useMessage()
-const title = computed(() => props.basis === 'applied' ? '按申请时间结算' : '按达标时间结算')
+const title = computed(() => props.basis === 'applied' ? '按申请时间统计' : '按达标时间统计')
 const allCards = computed(() => props.filters.card_id === undefined)
 const report = ref<SettlementReport | null>(null)
 const failure = ref('')
@@ -27,12 +27,6 @@ const pagination = reactive({
 })
 let requestId = 0
 
-const columns = computed<DataTableColumns<SettlementDay>>(() => [
-  { title: props.basis === 'applied' ? '申请日期' : '达标日期', key: 'date' },
-  ...(allCards.value ? sourceColumns : props.basis === 'applied' ? priceColumns : []),
-  { title: allCards.value ? '达标总单数' : '达标单数', key: 'order_count', align: 'right' },
-  { title: '结算总价（元）', key: 'total_amount', align: 'right', render: row => centsToYuan(row.total_amount) },
-])
 const sourceColumns: DataTableColumns<SettlementDay> = [
   { title: '科启达标单数', key: 'keqi_count', align: 'right' },
   { title: '科启金额（元）', key: 'keqi_amount', align: 'right', render: row => 'keqi_amount' in row ? centsToYuan(row.keqi_amount) : '—' },
@@ -42,6 +36,13 @@ const sourceColumns: DataTableColumns<SettlementDay> = [
 const priceColumns: DataTableColumns<SettlementDay> = [
   { title: '当日规则价（元）', key: 'settlement_price', align: 'right', render: row => 'settlement_price' in row ? centsToYuan(row.settlement_price) : '—' },
 ]
+const columns = computed<DataTableColumns<SettlementDay>>(() => [
+  { title: props.basis === 'applied' ? '申请日期' : '达标日期', key: 'date' },
+  ...(allCards.value ? sourceColumns : report.value?.price_date_basis === props.basis ? priceColumns : []),
+  { title: allCards.value ? '达标总单数' : '达标单数', key: 'order_count', align: 'right' },
+  { title: '结算总价（元）', key: 'total_amount', align: 'right', render: row => centsToYuan(row.total_amount) },
+])
+
 function summaryRow() {
   if (!report.value)
     return []
@@ -148,7 +149,7 @@ watch(() => props.filters, () => {
       @update:page="changePage" @update:page-size="changePageSize"
     />
   </n-card>
-  <n-modal v-model:show="showExport" preset="card" :title="title + ' · 导出日报'" class="w-520px max-w-95vw">
+  <n-modal v-model:show="showExport" preset="card" :title="`${title} · 导出日报`" class="w-520px max-w-95vw">
     <template v-if="exported">
       <p class="mb-12px">
         已导出 {{ exported.total }} 天的结算明细及合计。

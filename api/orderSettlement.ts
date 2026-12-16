@@ -14,12 +14,14 @@ export interface OrderSettlementPrice {
   settlement_price: number
   custom_settlement_price: number | null
   can_edit_settlement_price: boolean
+  missing_price_date: boolean
 }
 
 export interface SettlementCard {
   id: number
   order_type: SettlementOrderType
   card_name: string
+  price_date_basis: SettlementDateBasis
 }
 
 export interface SettlementRule {
@@ -59,6 +61,7 @@ export type SettlementDay = { date: string } & (SettlementSourceTotals | Settlem
 export interface SettlementReport {
   list: SettlementDay[]
   summary: SettlementSourceTotals | SettlementTotals
+  price_date_basis: SettlementDateBasis | null
   total: number
   page: number
   step: number
@@ -75,7 +78,12 @@ export function fetchSettlementPrices(card_id: number) {
 }
 
 export function saveSettlementPrices(params: {
-  card_id?: number; version?: number; order_type: SettlementOrderType; card_name: string; rules: SettlementRule[]
+  card_id?: number
+  version?: number
+  order_type: SettlementOrderType
+  card_name: string
+  price_date_basis: SettlementDateBasis
+  rules: SettlementRule[]
 }) {
   return giftMallRequest.post<SettlementConfig>('/admin/order_settlement/save_price_config.json', params, jsonConfig)
 }
